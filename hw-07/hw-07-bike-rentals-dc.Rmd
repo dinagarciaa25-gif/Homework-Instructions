@@ -267,8 +267,11 @@ bike_full_model <- lm(
 )
 
 summary(bike_full_model)
+
 ```
-The full model has an adjusted $R^2$ of `r round(summary(bike_full_model)$adj.r.squared, 4)`. It explains about `r round(100 * summary(bike_full_model)$adj.r.squared, 2)`% of the variation in daily bike rentals after accounting for the number of predictors. The temperature model in Exercise 9 had an $R^2$ of 0.3937, and the feeling-temperature model in Exercise 10 had an $R^2$ of 0.3982.
+The full model has an adjusted $R^2$ of 0.8202 (82.02%). The temperature model in Exercise 9 had an $R^2$ of 0.3937 (39.37%), and the feeling-temperature model in Exercise 10 had an $R^2$ of 0.3982 (39.82%).
+
+
 
 The full model explains the most variation. Adding predictors such as year, season, and weather conditions helps capture differences in daily rentals that a model with only one temperature variable misses. The full model's adjusted $R^2$ is higher even after accounting for the additional predictors.
 
