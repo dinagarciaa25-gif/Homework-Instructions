@@ -202,7 +202,7 @@ knitr::include_graphics("img/target-support-vs-opposition.png")
 **Note:** The figure you create might look slightly different than this one if the data on the website has been updated recently.
 
 **Your interpretation:**
-
+Support contributions were higher than opposition contributions in all five election years. Support dipped in 2022, then climbed to just over $1 billion in 2024. Opposition contributions peaked in 2018 and fell to about $410 million by 2024, when the gap between the two sides was widest.
 
 
 Exercise 10. Recreate the following visualization: a horizontal bar chart of the 10 most expensive ballot measure campaigns (by total contributions) across all five cycles. Once you have made the plot, write a brief interpretation of what the graph reveals. You will need to make use of functions from the **scales** package for the dollar-formatted axis labels.
