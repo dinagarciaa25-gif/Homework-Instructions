@@ -157,7 +157,7 @@ all(dcbikeshare$casual + dcbikeshare$registered == dcbikeshare$cnt)
 
 One way to do this is to create a new logical variable that checks if `casual + registered == cnt` for each row, then verify that all values are `TRUE`.
 
-**Write your answer:** Do the casual and registered counts sum to the total count for all records? (Yes/No)
+**Write your answer:** Do the casual and registered counts sum to the total count for all records? (Yes/No) Yes
 
 **Checkpoint:** Before moving on to exploratory data analysis and modeling, verify your data wrangling:
 
