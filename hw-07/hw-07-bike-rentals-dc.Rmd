@@ -97,18 +97,63 @@ The data include daily bike rental counts (by members and casual users) of Capit
 ## Data wrangling
 
 1.  Recode the `season` variable to be a factor with meaningful level names as outlined in the codebook, with spring as the baseline level.
+```{r recode-season}
+dcbikeshare <- dsbox::dcbikeshare %>%
+  mutate(
+    season = factor(
+      season,
+      levels = c(1, 2, 3, 4),
+      labels = c("spring", "summer", "fall", "winter")
+    )
+  )
+```
 
 2.  Recode the binary variables `holiday` and `workingday` to be factors with levels no (0) and yes (1), with no as the baseline level.
+```{r recode-holiday-workingday}
+dcbikeshare <- dcbikeshare %>%
+  mutate(
+    holiday = factor(holiday, levels = c(0, 1), labels = c("no", "yes")),
+    workingday = factor(workingday, levels = c(0, 1), labels = c("no", "yes"))
+  )
+```
 
 3.  Recode the `yr` variable to be a factor with levels 2011 and 2012, with 2011 as the baseline level.
+```{r recode-year}
+dcbikeshare <- dcbikeshare %>%
+  mutate(
+    yr = factor(yr, levels = c(0, 1), labels = c("2011", "2012"))
+  )
+```
 
 4.  Recode the `weathersit` variable as 1 - clear, 2 - mist, 3 - light precipitation, and 4 - heavy precipitation, with clear as the baseline.
+```{r recode-weather}
+dcbikeshare <- dcbikeshare %>%
+  mutate(
+    weathersit = factor(
+      weathersit,
+      levels = c(1, 2, 3, 4),
+      labels = c("clear", "mist", "light precipitation", "heavy precipitation")
+    )
+  )
+```
 
 Several variables in this dataset — temperature, feeling temperature, humidity, and windspeed — are stored on a normalized 0-1 scale rather than in their original units. This is common when a dataset combines variables with very different natural ranges (temperature in °C, humidity as a percentage, windspeed in m/s), so that no single variable's scale dominates. Exercise 5 asks you to reconstruct the original, real-world values so that your interpretations later on are in units you actually recognize.
 
 5.  Calculate raw temperature, feeling temperature, humidity, and windspeed as their values given in the dataset multiplied by the maximum raw values stated in the codebook for each variable. Instead of writing over the existing variables, create new ones with concise but informative names.
+```{r raw-weather-values}
+dcbikeshare <- dcbikeshare %>%
+  mutate(
+    temp_raw = temp * 41,
+    atemp_raw = atemp * 50,
+    humidity_raw = hum * 100,
+    windspeed_raw = windspeed * 67
+  )
+```
 
 6.  Check that the sum of `casual` and `registered` adds up to `cnt` for each record. This is a data validation step to ensure the dataset is internally consistent.
+```{r validate-rental-totals}
+all(dcbikeshare$casual + dcbikeshare$registered == dcbikeshare$cnt)
+```
 
 One way to do this is to create a new logical variable that checks if `casual + registered == cnt` for each row, then verify that all values are `TRUE`.
 
