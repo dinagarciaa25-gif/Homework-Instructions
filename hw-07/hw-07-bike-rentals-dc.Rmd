@@ -228,28 +228,99 @@ Knit, *commit, and push your changes to GitHub with an appropriate commit messag
 9.  Fit a linear model predicting total daily bike rentals from daily temperature.
 
     **Write your answer:** State the linear model, interpret the slope and the intercept in context of the data, and determine and interpret the $R^2$.
+```{r bike-rentals-temperature-model}
+temp_model <- lm(cnt ~ temp_raw, data = dcbikeshare)
+summary(temp_model)
+```
+**Linear model:** Predicted daily bike rentals = 1214.642 + 161.969 × daily temperature (°C).
+
+**Slope:** For each 1°C increase in daily temperature, the model predicts about 162 more bike rentals per day in DC.
+
+**Intercept:** At 0°C, the model predicts about 1,215 bike rentals in a day. The lowest temperature in the dataset was about 2.42°C, so this prediction is outside the observed temperature range.
+
+**R²:** The model explains 39.37% of the variation in daily bike rentals in DC.
 
 10. Fit another linear model predicting total daily bike rentals from daily feeling temperature.
 
     **Write your answer:** State the linear model, interpret the slope and the intercept in context of the data, and determine and interpret the $R^2$. Is temperature or feeling temperature a better predictor of bike rentals? Explain your reasoning.
+```{r bike-rentals-feeling-temperature-model}
+feeling_temp_model <- lm(cnt ~ atemp_raw, data = dcbikeshare)
+summary(feeling_temp_model)
+```
+**Linear model.** Predicted daily bike rentals = 945.824 + 150.037 × feeling temperature (°C).
+
+**Slope.** For each 1°C increase in how warm it feels, the model predicts about 150 more bike rentals per day in DC.
+
+**Intercept.** When it feels like 0°C, the model predicts about 946 bike rentals for the day. The lowest feeling temperature in the dataset was about 3.95°C, so 0°C is outside the observed range.
+
+**$R^2$ and model comparison.** The feeling-temperature model explains 39.82% of the variation in daily bike rentals. The actual-temperature model from Exercise 9 explains 39.37%. Feeling temperature is a slightly better predictor in this dataset because its $R^2$ is higher by 0.45 percentage points.
 
 11. Fit a model predicting total daily bike rentals from season, year, whether the day is holiday or not, whether the day is a workingday or not, the weather category, temperature, feeling temperature, humidity, and windspeed, as well as the interaction between feeling temperature and holiday.
 
     **Write your answer:** Record the adjusted $R^2$ of this model, then compare it to the $R^2$ values from your models in Exercises 9 and 10. Which of the three models explains the most variation in bike rentals, and why did adding more predictors change the result?
 
+```{r bike-rentals-multiple-model}
+bike_full_model <- lm(
+  cnt ~ season + yr + workingday + weathersit + temp_raw +
+    humidity_raw + windspeed_raw + atemp_raw * holiday,
+  data = dcbikeshare
+)
+
+summary(bike_full_model)
+```
+The full model has an adjusted $R^2$ of `r round(summary(bike_full_model)$adj.r.squared, 4)`. It explains about `r round(100 * summary(bike_full_model)$adj.r.squared, 2)`% of the variation in daily bike rentals after accounting for the number of predictors. The temperature model in Exercise 9 had an $R^2$ of 0.3937, and the feeling-temperature model in Exercise 10 had an $R^2$ of 0.3982.
+
+The full model explains the most variation. Adding predictors such as year, season, and weather conditions helps capture differences in daily rentals that a model with only one temperature variable misses. The full model's adjusted $R^2$ is higher even after accounting for the additional predictors.
+
 12. Your model in Question 11 includes an interaction between feeling temperature and holiday. Write out the linear model equation for holidays and the linear model equation for non-holidays separately (substitute the appropriate values for the holiday variable). Is the slope of temperature the same or different for these two models? How about the slope for feeling temperature? Explain why based on the interaction term.
+
+**Non-holidays**
+
+$$
+\begin{aligned}
+\widehat{\text{daily rentals}} ={}& 1584.580
++ 1130.561(\text{summer}) + 853.612(\text{fall}) + 1540.353(\text{winter}) \\
+&+ 2014.066(\text{year 2012}) + 119.679(\text{working day}) \\
+&- 420.244(\text{mist}) - 1907.149(\text{light precipitation}) \\
+&+ 102.997(\text{temperature}) + 18.762(\text{feeling temperature}) \\
+&- 13.591(\text{humidity}) - 40.639(\text{wind speed})
+\end{aligned}
+$$
+
+**Holidays**
+
+$$
+\begin{aligned}
+\widehat{\text{daily rentals}} ={}& 200.201
++ 1130.561(\text{summer}) + 853.612(\text{fall}) + 1540.353(\text{winter}) \\
+&+ 2014.066(\text{year 2012}) + 119.679(\text{working day}) \\
+&- 420.244(\text{mist}) - 1907.149(\text{light precipitation}) \\
+&+ 102.997(\text{temperature}) + 53.202(\text{feeling temperature}) \\
+&- 13.591(\text{humidity}) - 40.639(\text{wind speed})
+\end{aligned}
+$$
+
+The temperature slope is the same for holidays and non-holidays. The model predicts about 103 more daily rentals per 1°C increase in temperature, holding the other predictors fixed. The feeling-temperature slope is different because the interaction adds 34.440 to that slope on holidays. Holding the other predictors fixed, the model predicts about 18.8 more daily rentals per 1°C increase in feeling temperature on non-holidays and about 53.2 more on holidays.
 
 13. Consider the slopes of season and feeling temperature in your model from Exercise 11.
 
     **Write your answer:** Interpret these slopes in the context of bike rentals. If the slopes are different for holidays and non-holidays, make sure to interpret both. If the variable has multiple levels, make sure you interpret all of the slope coefficients associated with it.
 
+**Season.** Spring is the reference season. Holding all other predictors fixed, the model predicts about 1,131 more bike rentals per day in summer, 854 more in fall, and 1,540 more in winter, each compared with spring.
+
+**Feeling temperature.** Holding actual temperature and the other predictors fixed, a 1°C increase in feeling temperature is associated with about 19 more predicted daily rentals on non-holidays and about 53 more on holidays. The interaction adds 34.44 rentals to the feeling-temperature slope on holidays.
+
 14. Consider the intercept in your model from Exercise 11.
 
     **Write your answer:** Interpret the intercept in the context of bike rentals. If the intercept is different for holidays and non-holidays, make sure to interpret both.
 
+For a non-holiday, the model predicts about 1,585 daily bike rentals under the baseline conditions. For a holiday, it predicts about 200 daily bike rentals under the same conditions. The baseline is a spring day in 2011 with clear weather that is also a non-working day, with actual temperature, feeling temperature, humidity, and wind speed all set to zero. The holiday intercept is \(1584.580 - 1384.379 = 200.201\).
+
 15. Consider your model from Exercise 11, assuming everything else is the same.
 
     **Write your answer:** According to this model, in which season does the model predict total daily bike rentals to be highest and which to be the lowest?
+    
+Holding all other predictors fixed, the model predicts the most daily bike rentals in winter and the fewest in spring. Spring is the reference season, and winter has the largest seasonal coefficient.
 
 Knit, *commit, and push your changes to GitHub with an appropriate commit message. Make sure to commit and push all changed files so that your Git pane is cleared up afterwards and review the md document on GitHub to make sure you're happy with the final state of your work.*
 
