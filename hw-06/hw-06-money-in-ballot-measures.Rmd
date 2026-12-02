@@ -1,6 +1,6 @@
 ---
 title: "HW 06 - Money in Ballot Measures"
-author: "[Your Name]"
+author: "Dina Alarcon"
 output: 
   tufte::tufte_html:
     css: ../lab.css
@@ -94,11 +94,11 @@ Complete the following set of steps in this `hw-06.Rmd` file.
 
 - In your R Markdown file, load `measures-all.csv` and report its number of observations and variables using inline code.
 
-```{r load-data}
+```{r load-data, eval = TRUE}
 measures_all <- read_csv("data/measures-all.csv")
 ```
 
-The data on ballot measure contributions has `r ___` observations and `r ___` variables.
+The data on ballot measure contributions has `r nrow(measures_all)` observations and `r ncol(measures_all)` variables.
 
 ---
 
@@ -113,16 +113,17 @@ In this section we clean the `measures_all` data frame to prepare it for analysi
 The following exercises walk you through how to make these fixes to the data.
 
 Exercise 6. Use the `separate()` function to separate `measure` into `measure_id` and `title` columns. Note that the identifier and title are separated by a comma (`,`), and note that some titles themselves contain additional commas - in these cases we want to only split the value at the *first* occurrence of `,`. This can be accomplished by setting the `extra` argument to `"merge"` so that the cell is split into only 2 segments, e.g. we want `"California Proposition 27, Legalize Sports Betting and Revenue for Homelessness Prevention Fund Initiative (2022)"` to be split into `"California Proposition 27"` and `"Legalize Sports Betting and Revenue for Homelessness Prevention Fund Initiative (2022)"`. (See help for `separate()` for more on this.) End your code chunk by printing out the top 10 rows of your data frame.
-```{r separate-measure}
+```{r separate-measure, eval = TRUE}
 measures_all <- measures_all %>%
   separate(
-    col   = ___,
-    into  = c("___", "___"),
-    sep   = "___",
-    extra = "___"
+    col = measure,
+    into = c("measure_id", "title"),
+    sep = ",\\s*",
+    extra = "merge",
+    fill = "right"
   )
 
-measures_all
+head(measures_all, 10)
 ```
 
 **Note:** A few measure names don't contain a comma at all, so `title` will come back as `NA` for those rows - that's expected, not a bug.
@@ -131,26 +132,27 @@ Exercise 7. Remove the character strings including `$` and `,` signs in the `tot
 
 - The `$` character is a special character so it will need to be escaped.
 - Some contribution totals are in the hundreds of millions (e.g. one 2022 California measure raised over $400,000,000 in total contributions). This means you'll need to remove *all* occurrences of `,` in a given string, which you can do by using `str_remove_all()` instead of `str_remove()`.
-```{r clean-dollars}
+```{r clean-dollars, eval = TRUE}
 measures_all <- measures_all %>%
   mutate(
-    total      = as.numeric(str_remove_all(___, "___")),
-    support    = as.numeric(str_remove_all(___, "___")),
-    opposition = as.numeric(str_remove_all(___, "___"))
+    total = as.numeric(str_remove_all(total, "[\\$,]")),
+    support = as.numeric(str_remove_all(support, "[\\$,]")),
+    opposition = as.numeric(str_remove_all(opposition, "[\\$,]"))
   )
 
-measures_all
+head(measures_all, 10)
 ```
 
 Exercise 8. The `outcome` column currently stores a checkmark (✔) for measures that passed and an x (✖) for measures that failed - and it's blank for a handful of measures that were removed from the ballot or never finalized. Relying on a symbol alone to convey pass/fail isn't accessible, so let's recode it into a readable factor. Use `case_when()` inside `mutate()` to recode `outcome` into `"Passed"`, `"Failed"`, or `NA` (for anything that isn't one of the two symbols).
-```{r recode-outcome}
+```{r recode-outcome, eval = TRUE}
 measures_all <- measures_all %>%
   mutate(
     outcome = case_when(
-      outcome == "___" ~ "Passed",
-      outcome == "___" ~ "Failed",
+      str_trim(outcome) %in% c("✔", "✓") ~ "Passed",
+      str_trim(outcome) %in% c("✖", "✕", "×", "X", "x") ~ "Failed",
       TRUE ~ NA_character_
-    )
+    ),
+    outcome = factor(outcome, levels = c("Passed", "Failed"))
   )
 
 count(measures_all, outcome)
@@ -170,29 +172,30 @@ Exercise 9. Create a line plot of total contributions **in support of** and **in
 
 ```{r support-opposition-plot, fig.alt = "Line plot comparing total support and opposition contributions to ballot measures from 2016 to 2024."}
 measures_all %>%
-  group_by(___) %>%
+  group_by(year) %>%
   summarise(
-    support    = sum(___, na.rm = TRUE),
-    opposition = sum(___, na.rm = TRUE)
+    support = sum(support, na.rm = TRUE),
+    opposition = sum(opposition, na.rm = TRUE)
   ) %>%
   pivot_longer(
-    cols      = c(___, ___),
-    names_to  = "side",
+    cols = c(support, opposition),
+    names_to = "side",
     values_to = "amount"
   ) %>%
-  ggplot(aes(x = ___, y = ___, color = ___)) +
+  ggplot(aes(x = year, y = amount, color = side)) +
   geom_line(linewidth = 1) +
   geom_point() +
-  scale_y_continuous(labels = label_dollar(scale = 1e-6, suffix = "M")) +
+  scale_x_continuous(breaks = seq(2016, 2024, by = 2)) +
+  scale_y_continuous(labels = scales::label_dollar(scale = 1e-6, suffix = "M")) +
   labs(
-    title = "___",
-    x     = "___",
-    y     = "___",
-    color = "___"
+    title = "Support and opposition contributions by year",
+    x = "Election year",
+    y = "Total contributions",
+    color = "Campaign side"
   )
-```
 
-```{r target-plot-9, fig.margin = TRUE, echo = FALSE, eval = TRUE, fig.cap = "Target: your line plot should show a similar overall shape.", fig.alt = "Reference line plot showing support contributions rising sharply by 2024 while opposition contributions stay flatter across all five cycles."}
+```
+```{r target-plot-9, fig.margin = TRUE, echo = FALSE, eval = FALSE, fig.cap = "Target: your line plot should show a similar overall shape.", fig.alt = "Reference line plot showing support contributions rising sharply by 2024 while opposition contributions stay flatter across all five cycles."}
 knitr::include_graphics("img/target-support-vs-opposition.png")
 ```
 
@@ -204,24 +207,27 @@ knitr::include_graphics("img/target-support-vs-opposition.png")
 
 Exercise 10. Recreate the following visualization: a horizontal bar chart of the 10 most expensive ballot measure campaigns (by total contributions) across all five cycles. Once you have made the plot, write a brief interpretation of what the graph reveals. You will need to make use of functions from the **scales** package for the dollar-formatted axis labels.
 
-```{r target-plot-10, fig.margin = TRUE, echo = FALSE, eval = TRUE, fig.cap = "Target: recreate this chart using your own data.", fig.alt = "Reference horizontal bar chart of the 10 most expensive ballot measure campaigns, led by a 2022 California sports betting measure at over 400 million dollars."}
+```{r target-plot-10, fig.margin = TRUE, echo = FALSE, eval = FALSE, fig.cap = "Target: recreate this chart using your own data.", fig.alt = "Reference horizontal bar chart of the 10 most expensive ballot measure campaigns, led by a 2022 California sports betting measure at over 400 million dollars."}
 knitr::include_graphics("img/target-top10-measures.png")
 ```
 
 ```{r top10-plot, fig.alt = "Horizontal bar chart of the 10 most expensive ballot measure campaigns by total contributions, 2016 to 2024."}
 measures_all %>%
-  slice_max(___, n = ___) %>%
-  ggplot(aes(x = ___, y = fct_reorder(measure_id, ___))) +
-  geom_col(fill = "___") +
-  scale_x_continuous(labels = label_dollar(scale = 1e-6, suffix = "M")) +
+  slice_max(total, n = 10, with_ties = FALSE) %>%
+  ggplot(aes(x = total, y = fct_reorder(measure_id, total))) +
+  geom_col(fill = "steelblue") +
+  scale_x_continuous(
+    labels = scales::label_dollar(scale = 1e-6, suffix = "M")
+  ) +
   labs(
-    title = "___",
-    x     = "___",
-    y     = "___"
+    title = "10 most expensive ballot measure campaigns, 2016–2024",
+    x = "Total contributions",
+    y = "Ballot measure"
   )
 ```
 
 **Your interpretation:**
+California Proposition 27 had the most total contributions at about $420 million, almost twice as much as California Proposition 22, which came in second at about $225 million. California accounted for eight of the ten most expensive campaigns, and Florida accounted for the other two.
 
 
 
