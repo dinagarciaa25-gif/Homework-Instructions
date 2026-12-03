@@ -154,7 +154,33 @@ The 2016 GSS also asked respondents how many hours and minutes they spend on ema
 
 3.  Create a new variable called `email` that combines these two variables to reports the number of minutes the respondents spend on email weekly.
 
+```{r create-email-minutes}
+gss16 <- gss16 %>%
+  mutate(email = emailhr * 60 + emailmin)
+```
+
 4.  Visualize the distribution of this new variable. Find the mean and the median number of minutes respondents spend on email weekly. Is the mean or the median a better measure of the typical amount of time Americans spend on email weekly? Why?
+
+```{r weekly-email-time}
+email_responses <- gss16 %>%
+  filter(!is.na(email))
+
+ggplot(email_responses, aes(x = email)) +
+  geom_histogram(binwidth = 60, fill = "skyblue", color = "white") +
+  labs(
+    title = "Weekly time spent on email",
+    x = "Minutes per week",
+    y = "Number of respondents"
+  ) +
+  theme_minimal()
+
+email_responses %>%
+  summarise(
+    mean_minutes = round(mean(email), 2),
+    median_minutes = round(median(email), 2)
+  )
+```
+The mean weekly email time was 417 minutes, and the median was 120 minutes. The histogram is right-skewed because a few respondents reported spending much more time on email than most respondents. These high values pull the mean upward, so the median better represents the typical weekly email time.
 
 5.  Create another new variable, `snap_insta` that is coded as "Yes" if the respondent reported using any of Snapchat (`snapchat`) or Instagram (`instagrm`), and "No" if not. If the recorded value was `NA` for both of these questions, the value in your new variable should also be `NA`.
 
@@ -169,10 +195,30 @@ The 2016 GSS also asked respondents how many hours and minutes they spend on ema
 **Hint:** Use `case_when()` to handle these conditions. You'll need to check for the NA condition first.
 
 ```{r snap-insta}
-# Your code here
+gss16 <- gss16 %>%
+  mutate(
+    snap_insta = case_when(
+      is.na(snapchat) & is.na(instagrm) ~ NA_character_,
+      snapchat == "Yes" | instagrm == "Yes" ~ "Yes",
+      snapchat == "No" & instagrm == "No" ~ "No",
+      TRUE ~ NA_character_
+    )
+  )
+
+gss16 %>%
+  count(snap_insta)
 ```
 
 6.  Calculate the percentage of Yes's for `snap_insta` among those who answered the question, i.e. excluding `NA`s.
+
+```{r calculate-snap-insta-percentage}
+gss16 %>%
+  filter(!is.na(snap_insta)) %>%
+  summarise(
+    percent_yes = round(100 * mean(snap_insta == "Yes"), 2)
+  )
+```
+Among respondents with a recorded Yes or No for snap_insta, 37.46% reported using Snapchat, Instagram, or both.
 
 7.  What are the possible responses to the question *Last week were you working full time, part time, going to school, keeping house, or what?* and how many respondents chose each of these answers? Note that this information is stored in the `wrkstat` variable.
 
