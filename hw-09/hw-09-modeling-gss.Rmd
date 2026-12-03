@@ -1,6 +1,6 @@
 ---
 title: "HW 09 - Modeling the GSS"
-author: "[Your Name]"
+author: "Dina Alarcon"
 output: 
   tufte::tufte_handout:
     latex_engine: xelatex
@@ -120,17 +120,17 @@ It's important that you don't recode the NAs, just the remaining levels.
 
 1.  Re-level the `advfront` variable such that it has two levels: `Strongly agree` and "`Agree"` combined into a new level called `agree` and the remaining levels (except `NA`s) combined into "`Not agree"`. Then, re-order the levels in the following order: `"Agree"` and `"Not agree"`. Finally, `count()` how many times each new level appears in the `advfront` variable.
 
-```{r recode-advfront, eval = FALSE}
+```{r recode-advfront}
 gss16 <- gss16 %>%
   mutate(advfront = case_when(
-    advfront %in% c("Strongly agree", "Agree") ~ ___,
-    is.na(advfront) ~ ___,
-    TRUE ~ ___  # All other cases
+    advfront %in% c("Strongly agree", "Agree") ~ "Agree",
+    is.na(advfront) ~ NA_character_,
+    TRUE ~ "Not agree"  # All other cases
   ))
 
 # Reorder levels
 gss16 <- gss16 %>%
-  mutate(advfront = factor(advfront, levels = c(___, ___)))
+  mutate(advfront = factor(advfront, levels = c("Agree", "Not agree")))
 
 # Count
 gss16 %>% count(advfront)
@@ -141,21 +141,41 @@ You can do this in various ways. One option is to use the `str_detect()` functio
 ```
 
 2.  Combine the levels of the `polviews` variable such that levels that have the word "liberal" in them are lumped into a level called `"Liberal"` and those that have the word conservative in them are lumped into a level called `"Conservative"`. Then, re-order the levels in the following order: `"Conservative"` , `"Moderate"`, and `"Liberal"`. Finally, `count()` how many times each new level appears in the `polviews` variable.
+
+```{r recode-polviews}
+gss16 <- gss16 %>%
+  mutate(
+    polviews = case_when(
+      str_detect(polviews, "[Ll]iberal") ~ "Liberal",
+      str_detect(polviews, "[Cc]onservative") ~ "Conservative",
+      TRUE ~ as.character(polviews)
+    ),
+    polviews = factor(
+      polviews,
+      levels = c("Conservative", "Moderate", "Liberal")
+    )
+  )
+
+gss16 %>% count(polviews)
+```
+
+
 3.  Create a new data frame called `gss16_advfront` that includes the variables `advfront`, `educ`, `polviews`, and `wrkstat`. Then, use the `drop_na()` function to remove rows that contain `NA`s from this new data frame. Sample code is provided below.
 
-```{r eval=FALSE}
+```{r create-gss16-advfront}
 gss16_advfront <- gss16 %>%
-  select(___, ___, ___, ___) %>%
+  select(advfront, educ, polviews, wrkstat) %>%
   drop_na()
 ```
 
 4.  Split the data into training (75%) and testing (25%) data sets. Make sure to set a seed before you do the `initial_split()`. Call the training data `gss16_train` and the testing data `gss16_test`. Sample code is provided below. Use these specific names to make it easier to follow the rest of the instructions.
 
-```{r eval=FALSE}
-set.seed(___)
-gss16_split <- initial_split(gss16_advfront)
+```{r split-gss16}
+set.seed(123)
+
+gss16_split <- initial_split(gss16_advfront, prop = 0.75)
 gss16_train <- training(gss16_split)
-gss16_test  <- testing(gss16_split)
+gss16_test <- testing(gss16_split)
 ```
 
 
@@ -187,25 +207,29 @@ All NA counts should be 0 for `gss16_advfront`. If not, revisit Question 3.
 
     -   `step_dummy()` to create dummy variables for `all_nominal()` variables that are predictors, i.e. `all_predictors()`
 
-```{r eval=FALSE}
-gss16_rec_1 <- recipe(___ ~ ___, data = ___) %>%
-  step_other(wrkstat, threshold = ___, other = "Other") %>%
-  step_dummy(all_nominal(), -all_outcomes())
+```{r create-recipe-1}
+gss16_rec_1 <- recipe(
+  advfront ~ polviews + wrkstat + educ,
+  data = gss16_train
+) %>%
+  step_other(wrkstat, threshold = 0.10, other = "Other") %>%
+  step_dummy(all_nominal_predictors())
 ```
-
 6.  Specify a logistic regression model using `"glm"` as the engine. Name this specification `gss16_spec`. Sample code is provided below.
 
 ```{r eval=FALSE}
-gss16_spec <- ___() %>%
-  set_engine("___")
+gss16_mod <- logistic_reg() %>%
+  set_engine("glm")
 ```
 
 7.  Build a workflow that uses the recipe you defined (`gss16_rec_1`) and the model you specified (`gss16_spec`). Name this workflow `gss16_wflow_1`. Sample code is provided below.
 
 ```{r eval=FALSE}
-gss16_wflow_1 <- workflow() %>%
-  add_model(___) %>%
-  add_recipe(___)
+gss16_wf_1 <- workflow() %>%
+  add_recipe(gss16_rec_1) %>%
+  add_model(gss16_mod)
+
+gss16_wf_1
 ```
 
 8.  Perform 5-fold cross validation. specifically,
@@ -219,14 +243,16 @@ gss16_wflow_1 <- workflow() %>%
     -   report the average area under the ROC curve and the accuracy for all cross validation folds `collect_metrics()`
 
 ```{r eval=FALSE}
-set.seed(___)
-gss16_folds <- vfold_cv(___, v = ___)
+set.seed(123)
 
-gss16_fit_rs_1 <- gss16_wflow_1 %>%
-  fit_resamples(___)
+gss16_folds <- vfold_cv(gss16_train, v = 10)
 
-collect_metrics(___, summarize = FALSE)
-collect_metrics(___)
+gss16_cv_1 <- fit_resamples(
+  gss16_wf_1,
+  resamples = gss16_folds
+)
+
+collect_metrics(gss16_cv_1)
 ```
 
 9.  Now, try a different, simpler model: predict `advfront` from only `polviews` and `educ`. Specifically,
@@ -235,19 +261,54 @@ collect_metrics(___)
     -   redefine the workflow with the new recipe (and name this new workflow `gss16_wflow_2`),
     -   perform cross validation, and
     -   report the average area under the ROC curve and the accuracy for all cross validation folds `collect_metrics()`.
+    
+```{r compare-simpler-model}
+gss16_rec_2 <- recipe(
+  advfront ~ polviews + educ,
+  data = gss16_train
+) %>%
+  step_dummy(all_nominal_predictors())
+
+gss16_wflow_2 <- workflow() %>%
+  add_recipe(gss16_rec_2) %>%
+  add_model(gss16_mod)
+
+gss16_cv_2 <- fit_resamples(
+  gss16_wflow_2,
+  resamples = gss16_folds
+)
+
+collect_metrics(gss16_cv_2) %>%
+  filter(.metric %in% c("accuracy", "roc_auc"))
+```
 
 10. Comment on which model performs better (one including `wrkstat`, model 1, or the one excluding `wrkstat`, model 2) on the training data based on area under the ROC curve.
+
+Model 1, which includes wrkstat, performed slightly better based on cross-validation ROC AUC. Its average AUC was 0.6124, compared with 0.6114 for Model 2. The difference was only about 0.001, so the two models performed very similarly. Both had an average accuracy of 83.24%.
 
 11. Fit both models to the testing data, plot the ROC curves for the predictions for both models, and calculate the areas under the ROC curve. Does your answer to the previous exercise hold for the testing data as well? Explain your reasoning. Note: If you haven't yet done so, you'll need to first train your workflows on the training data with the following, and then use these fit objects to calculate predictions for the test data.
 
 > **Putting it together:** If Model 2 (without `wrkstat`) performs about as well as Model 1 on the testing data, that's a meaningful result, not a disappointing one. It suggests `wrkstat` wasn't adding real predictive information — it was just adding complexity. A simpler model that generalizes just as well is generally preferable to a more complex one that doesn't, since the complex model is more prone to overfitting patterns specific to the training data. Keep this idea in mind: "simpler but equally good" is a legitimate modeling win, not a consolation prize.
 
-```{r eval=FALSE}
-gss16_fit_1 <- gss16_wflow_1 %>%
-  fit(gss16_train)
+```{r test-models}
+gss16_fit_1 <- fit(gss16_wf_1, data = gss16_train)
+gss16_fit_2 <- fit(gss16_wflow_2, data = gss16_train)
 
-gss16_fit_2 <- gss16_wflow_2 %>%
-  fit(gss16_train)
+test_predictions <- bind_rows(
+  predict(gss16_fit_1, new_data = gss16_test, type = "prob") %>%
+    mutate(advfront = gss16_test$advfront, model = "Model 1"),
+  predict(gss16_fit_2, new_data = gss16_test, type = "prob") %>%
+    mutate(advfront = gss16_test$advfront, model = "Model 2")
+)
+
+test_predictions %>%
+  group_by(model) %>%
+  roc_auc(truth = advfront, .pred_Agree)
+
+test_predictions %>%
+  group_by(model) %>%
+  roc_curve(truth = advfront, .pred_Agree) %>%
+  autoplot()
 ```
 
 Knit, *commit, and push your changes to GitHub with an appropriate commit message. Make sure to commit and push all changed files so that your Git pane is cleared up afterwards.*
