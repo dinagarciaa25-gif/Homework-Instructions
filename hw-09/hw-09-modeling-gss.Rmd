@@ -323,23 +323,49 @@ Answers to this question are stored in the `harass5` variable in our dataset.
 
 12. Create a subset of the data that only contains `Yes` and `No` answers for the harassment question. How many responses chose each of these answers?
 
+```{r count-harassment-responses}
+gss16_harass <- gss16 %>%
+  filter(harass5 %in% c("Yes", "No"))
+
+gss16_harass %>%
+  count(harass5)
+```
+
+Of the 1,373 respondents who answered Yes or No, 237 answered Yes and 1,136 answered No. The sample proportion who reported workplace harassment was \(237/1373 \approx 17.3\%\)
+
 13. Describe how bootstrapping can be used to estimate the proportion of Americans who have been harassed by their superiors or co-workers at their job.
 
 > **What a complete answer covers:** A full description should walk through all three steps: (1) draw a large number of resamples from the original sample, each the same size as the original sample and drawn *with replacement*; (2) calculate the proportion of "Yes" responses within each resample; (3) use the spread of proportions across all the resamples to estimate how much our proportion would vary if we could have drawn many different samples from the population. Simply saying "resample with replacement" isn't enough — explain *why* that lets us estimate uncertainty without needing to survey the population again.
 
+To bootstrap the proportion, I would draw many resamples from the 1,373 Yes or No responses. Each resample would contain 1,373 responses drawn with replacement, so the same respondent’s answer could be selected more than once. For each resample, I would divide the number of Yes responses by 1,373. The spread of those proportions shows how much the estimated proportion could vary if we repeated the survey with samples of the same size. We can use that spread to build a confidence interval for the population proportion.
+
 14. Calculate a 95% bootstrap confidence interval for the proportion of Americans who have been harassed by their superiors or co-workers at their job. Interpret this interval in context of the data.
 
 **Hint:** Use the **infer** package workflow: `specify()` %>% `generate()` %>% `calculate()` %>% `get_confidence_interval()`
-```{r bootstrap-ci}
-# Your code here
+```{r bootstrap-harassment-ci}
+set.seed(123)
+
+harass_boot <- gss16_harass %>%
+  specify(response = harass5, success = "Yes") %>%
+  generate(reps = 1000, type = "bootstrap") %>%
+  calculate(stat = "prop")
+
+harass_ci <- harass_boot %>%
+  get_confidence_interval(level = 0.95, type = "percentile")
+
+harass_ci
 ```
 
 > **Interpretation template:** Follow the same phrasing pattern from earlier confidence interval work: "We are 95% confident that the true proportion of American adults who have experienced workplace harassment by a superior or co-worker is between ___ and ___." Avoid saying there's a "95% probability" the true proportion falls in this range — that's a common but incorrect phrasing. The 95% describes the *method's* long-run success rate, not a probability about this one interval.
 
 **Interpretation:** 
+We are 95% confident that the true proportion of Americans who experienced harassment at work from a supervisor or coworker in the five years before the 2016 survey was between 15.2% and 19.3%.
 
 
 15. Would you expect a 90% confidence interval to be wider or narrower than the interval you calculated above? Explain your reasoning.
+
+I would expect the 90% confidence interval to be narrower than the 95% confidence interval. Using the same bootstrap results, the 90% interval goes from the 5th percentile to the 95th percentile, while the 95% interval goes from the 2.5th percentile to the 97.5th percentile. The endpoints are closer together for the 90% interval because it includes a smaller middle portion of the bootstrap distribution.
+
 
 Knit, *commit, and push your changes to GitHub with an appropriate commit message. Make sure to commit and push all changed files so that your Git pane is cleared up afterwards and review the md document on GitHub to make sure you're happy with the final state of your work.*
 
