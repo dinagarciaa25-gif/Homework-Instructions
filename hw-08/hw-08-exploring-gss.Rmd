@@ -270,7 +270,7 @@ ggplot(email_residuals, aes(x = fitted_minutes, y = residual_minutes)) +
 
 Yes, the residual plot shows two issues. The residuals are more tightly clustered at low predicted values and generally spread out more at higher predicted values. This suggests that the error variance is not constant. There are also several potential outliers with large positive residuals. The largest is about 3,356 minutes, meaning that respondent reported spending about 3,356 more minutes per week on email than the model predicted.
 
-*Knit,commit, and push your changes to GitHub with an appropriate commit message. Make sure to commit and push all changed files so that your Git pane is cleared up afterwards.*
+*Knit,commit, and push your changes to GitHub with an appropriate commit message. Make sure to commit and push all changed files so that your Git pane is cleared up afterwards.* 
 
 **Checkpoint:** Before moving to Part 3, verify your Part 2 work:
 
@@ -288,7 +288,7 @@ The 2016 GSS also asked respondents whether they think of themselves as liberal 
 
 -   The question on science research is worded as follows:
 
-> Even if it brings no immediate benefits, scientific research that advances the frontiers of knowledge is necessary and should be supported by the federal government.
+> Even if it brings no immediate benefits, scientific research that advances the frontiers of knowledge is necessary and should be supported by the federal government. 
 
 And possible responses to this question are Strongly agree, Agree, Disagree, Strongly disagree, Don't know, No answer, Not applicable.
 
@@ -307,7 +307,16 @@ And possible responses to this question are Extremely liberal, Liberal, Slightly
 **Hint:** Use `case_when()` and check the exact spelling of levels by running `count(gss16, advfront)` first.
 
 ```{r recode-advfront}
-# Your code here
+gss16 <- gss16 %>%
+  mutate(
+    support_science = case_when(
+      tolower(advfront) %in% c("strongly agree", "agree") ~ "Yes",
+      tolower(advfront) %in% c("disagree", "strongly disagree") ~ "No",
+      TRUE ~ as.character(advfront)
+    )
+  )
+
+count(gss16, support_science)
 ```
 
 11. In a new variable, recode `polviews` such that Extremely liberal, Liberal, and Slightly liberal, are mapped to `"Liberal"`, and Slghtly conservative, Conservative, and Extrmly conservative are mapped to `"Conservative"`. The remaining levels can be left as is. Make sure that the levels are in a reasonable order. Don't overwrite the existing `polviews`, instead pick a different, informative name for your new variable.
@@ -317,18 +326,55 @@ And possible responses to this question are Extremely liberal, Liberal, Slightly
 **Hint:** After recoding, convert to a factor with levels in order: "Liberal", "Moderate", "Conservative"
 
 ```{r recode-polviews}
-# Your code here
+gss16 <- gss16 %>%
+  mutate(
+    political_group = case_when(
+      polviews %in% c("Extremely liberal", "Liberal", "Slightly liberal") ~ "Liberal",
+      polviews %in% c("Slghtly conservative", "Conservative", "Extrmly conservative") ~ "Conservative",
+      TRUE ~ as.character(polviews)
+    ),
+    political_group = factor(
+      political_group,
+      levels = c("Liberal", "Moderate", "Conservative")
+    )
+  )
+
+count(gss16, political_group)
 ```
 
 12. Create a visualization that displays the relationship between these two new variables and interpret it.
 
 **Putting it all together:** People sometimes claim that political conservatives are less supportive of government-funded science research than liberals or moderates. Based on the relationship you found between your recoded `polviews` and `advfront` variables, does the 2016 GSS data support, complicate, or contradict this claim? Point to specific patterns in your visualization to justify your answer.
 
+```{r plot-science-support}
+science_by_politics <- gss16 %>%
+  filter(!is.na(political_group), support_science %in% c("Yes", "No")) %>%
+  group_by(political_group) %>%
+  summarise(pct_support = mean(support_science == "Yes"), .groups = "drop")
+
+ggplot(science_by_politics, aes(x = political_group, y = pct_support)) +
+  geom_col(fill = "steelblue", width = 0.65) +
+  geom_text(
+    aes(label = scales::percent(pct_support, accuracy = 0.1)),
+    vjust = -0.4
+  ) +
+  scale_y_continuous(labels = scales::label_percent(), limits = c(0, 1)) +
+  labs(
+    title = "Support for federal funding of science research",
+    x = "Political group",
+    y = "Percent who support funding"
+  ) +
+  theme_minimal()
+```
+
+The 2016 GSS data support the claim that conservatives were less supportive of federal funding for scientific research than liberals and moderates. Among respondents who answered Yes or No, 80.6% of conservatives supported funding, compared with 88.5% of liberals and 87.6% of moderates. Conservative support was 7.9 percentage points lower than liberal support and 7.0 points lower than moderate support. Support was still above 80% in all three groups.
+
 Knit, *commit, and push your changes to GitHub with an appropriate commit message. Make sure to commit and push all changed files so that your Git pane is cleared up afterwards and review the md document on GitHub to make sure you're happy with the final state of your work.*
 
 Now go back through your write up to make sure you've answered all questions and all of your R chunks are properly labeled.
 
 Once you decide that you are done with the homework, choose the knit drop down and select `Knit to tufte_handout` to generate a pdf. Download and submit that pdf to Canvas.
+
 
 
 
