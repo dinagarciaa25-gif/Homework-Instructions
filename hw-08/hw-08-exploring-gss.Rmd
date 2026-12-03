@@ -222,15 +222,55 @@ Among respondents with a recorded Yes or No for snap_insta, 37.46% reported usin
 
 7.  What are the possible responses to the question *Last week were you working full time, part time, going to school, keeping house, or what?* and how many respondents chose each of these answers? Note that this information is stored in the `wrkstat` variable.
 
+```{r}
+gss16 %>%
+  count(wrkstat)
+```
+
+There were eight work-status responses. A total of 1,321 respondents were working full time, 345 were working part time, 57 were temporarily not working, 118 were unemployed or laid off, 574 were retired, 76 were in school, 284 were keeping house, and 89 chose “Other.” Three respondents had a missing response (NA).
+
 8.  Fit a model predicting `email` (number of minutes per week spent on email) from `educ` (number of years of education), `wrkstat`, and `snap_insta`. Interpret the slopes for each of these variables.
 
 **Hint:** A complete interpretation of a slope states (a) the units, (b) the direction of the association, and (c) for a categorical predictor like `wrkstat` or `snap_insta`, which baseline level the comparison is relative to. For example: "Holding `wrkstat` and `snap_insta` fixed, each additional year of education is associated with an estimated change of ___ minutes per week spent on email." For `wrkstat`, state the comparison group explicitly (e.g., "...compared to respondents who are working full time").
+
+```{r}
+email_model <- lm(
+  email ~ educ + wrkstat + snap_insta,
+  data = gss16
+)
+
+summary(email_model)
+```
+Education: Holding work status and Snapchat or Instagram use fixed, each additional year of education is associated with an estimated 29.63 more minutes per week spent on email.
+
+Work status: The reference group is Keeping house, which has no row in the coefficient table. Holding education and Snapchat or Instagram use fixed, the model estimates these differences compared with respondents who were keeping house.
+
+Snapchat or Instagram use: Holding education and work status fixed, respondents who use Snapchat, Instagram, or both are estimated to spend 149.96 more minutes per week on email than respondents who use neither.
 
 9.  Create a predicted values vs. residuals plot for this model. Are there any issues with the model? If yes, describe them.
 
 **Hint:** A residual plot with no major issues shows points scattered randomly around the horizontal line at 0, with roughly constant spread across the range of fitted values. Watch for: a curved pattern (suggests the relationship isn't linear), a funnel shape where spread grows or shrinks with fitted values (suggests non-constant variance), or a small number of points far from the rest (potential outliers).
 
-Knit, *commit, and push your changes to GitHub with an appropriate commit message. Make sure to commit and push all changed files so that your Git pane is cleared up afterwards.*
+```{r}
+email_residuals <- data.frame(
+  fitted_minutes = fitted(email_model),
+  residual_minutes = residuals(email_model)
+)
+
+ggplot(email_residuals, aes(x = fitted_minutes, y = residual_minutes)) +
+  geom_point(alpha = 0.4) +
+  geom_hline(yintercept = 0, linetype = "dashed") +
+  labs(
+    title = "Residuals vs. predicted weekly email time",
+    x = "Predicted email time (minutes per week)",
+    y = "Residual (minutes per week)"
+  ) +
+  theme_minimal()
+```
+
+Yes, the residual plot shows two issues. The residuals are more tightly clustered at low predicted values and generally spread out more at higher predicted values. This suggests that the error variance is not constant. There are also several potential outliers with large positive residuals. The largest is about 3,356 minutes, meaning that respondent reported spending about 3,356 more minutes per week on email than the model predicted.
+
+*Knit,commit, and push your changes to GitHub with an appropriate commit message. Make sure to commit and push all changed files so that your Git pane is cleared up afterwards.*
 
 **Checkpoint:** Before moving to Part 3, verify your Part 2 work:
 
