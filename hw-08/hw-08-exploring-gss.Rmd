@@ -1,6 +1,6 @@
 ---
 title: "HW 08 - Exploring the GSS"
-author: "[Your Name]"
+author: "Dina Alarcon"
 output: 
   tufte::tufte_html:
     css: ../lab.css
@@ -120,9 +120,25 @@ Answers to this question are stored in the `harass5` variable in our dataset.
 Questions like this one are sensitive, and how a survey measures them affects how trustworthy the resulting statistic is. As you work through Questions 1-2, keep in mind that the percentage you calculate is only as good as the survey design and response behavior behind it (e.g. who feels comfortable answering, who skips the question, how the question is worded).
 
 1.  What are the possible responses to this question and how many respondents chose each of these answers?
+```{r count-harassment-responses}
+gss16 %>%
+  count(harass5, .drop = FALSE)
+```
+There were 237 “Yes” responses, 1,136 “No” responses, and 96 “Does not apply” responses. An additional 1,398 records had a missing response.
 
 2.  What percent of the respondents for whom this question is applicable\
     (i.e. excluding `NA`s and `Does not apply`s) have been harassed by their superiors or co-workers at their job.
+```{r calculate-harassment-percentage}
+gss16 %>%
+  filter(harass5 %in% c("Yes", "No")) %>%
+  summarise(
+    applicable_responses = n(),
+    yes_responses = sum(harass5 == "Yes"),
+    percent_yes = round(100 * yes_responses / applicable_responses, 2)
+  )
+```
+
+Of the 1,373 respondents who answered “Yes” or “No,” 237 (17.26%) reported being harassed by a superior or co-worker in the past five years.
 
 **Checkpoint:** Before moving on, verify your work:
 
